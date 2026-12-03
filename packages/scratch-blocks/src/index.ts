@@ -45,6 +45,7 @@ import './flyout_checkbox_icon'
 import { buildGlowFilter, glowStack } from './glows'
 import { ScratchNavigator } from './keyboard_navigation/scratch_navigator'
 import * as keyboardShortcuts from './keyboard_shortcuts'
+import { routeKeysByTarget } from './keyboard_target'
 import { registerRecyclableBlockFlyoutInflater } from './recyclable_block_flyout_inflater'
 import './renderer/cat/renderer'
 import './renderer/renderer'
@@ -57,6 +58,7 @@ import { registerScratchContinuousCategory } from './scratch_continuous_category
 import { ScratchContinuousToolbox } from './scratch_continuous_toolbox'
 import './scratch_dragger'
 import './scratch_insertion_marker_previewer'
+import { ScratchMsgs } from './scratch_msgs'
 import './scratch_variable_map'
 import './scratch_variable_model'
 import { ScratchZoomControls } from './scratch_zoom_controls'
@@ -76,6 +78,15 @@ export { contextMenuItems }
 export { FieldColourSlider, FieldNote }
 export { CheckboxBubble } from './checkbox_bubble'
 export { ScratchZoomControls } from './scratch_zoom_controls'
+export { getKeyboardShortcutList, registerListShortcuts } from './keyboard_shortcuts'
+export type {
+  KeyCombination,
+  KeyboardShortcutInfo,
+  KeyboardShortcutScheme,
+  KeyboardShortcutSection,
+} from './keyboard_shortcuts'
+export { getKeyboardTarget, onKeyboardTargetChange } from './keyboard_target'
+export type { KeyboardTarget } from './keyboard_target'
 export { StatusIndicatorLabel, StatusButtonState } from './status_indicator_label'
 export * from './xml'
 
@@ -85,6 +96,11 @@ interface ScratchBlocksOptions extends Blockly.BlocklyOptions {
    * aligns more closely with "color mode" in Scratch.
    */
   scratchTheme?: ScratchBlocksTheme
+  /**
+   * Which keyboard shortcuts are available, how they are triggered, and where key presses go. Defaults to
+   * `modifier-option-or-alt`.
+   */
+  keyboardShortcuts?: keyboardShortcuts.KeyboardShortcutScheme
 }
 
 function sanitizeTheme(theme?: ScratchBlocksTheme) {
@@ -92,56 +108,6 @@ function sanitizeTheme(theme?: ScratchBlocksTheme) {
     return theme
   }
   return ScratchBlocksTheme.CLASSIC
-}
-
-/**
- * Disables Blockly's built-in accessibility shortcuts. This is a stopgap that
- * should be removed once a decision is made on how to handle collisions between
- * shortcuts and the "when <key> pressed" block.
- */
-function disableA11yShortcuts() {
-  const a11yShortcuts = [
-    Blockly.ShortcutItems.names.FOCUS_WORKSPACE,
-    Blockly.ShortcutItems.names.FOCUS_TOOLBOX,
-    Blockly.ShortcutItems.names.START_MOVE,
-    Blockly.ShortcutItems.names.START_MOVE_STACK,
-    Blockly.ShortcutItems.names.FINISH_MOVE,
-    Blockly.ShortcutItems.names.ABORT_MOVE,
-    Blockly.ShortcutItems.names.MOVE_UP,
-    Blockly.ShortcutItems.names.MOVE_DOWN,
-    Blockly.ShortcutItems.names.MOVE_LEFT,
-    Blockly.ShortcutItems.names.MOVE_RIGHT,
-    Blockly.ShortcutItems.names.NAVIGATE_RIGHT,
-    Blockly.ShortcutItems.names.NAVIGATE_LEFT,
-    Blockly.ShortcutItems.names.NAVIGATE_UP,
-    Blockly.ShortcutItems.names.NAVIGATE_DOWN,
-    Blockly.ShortcutItems.names.DISCONNECT,
-    Blockly.ShortcutItems.names.NEXT_STACK,
-    Blockly.ShortcutItems.names.PREVIOUS_STACK,
-    Blockly.ShortcutItems.names.INFORMATION,
-    Blockly.ShortcutItems.names.EXTENDED_INFORMATION,
-    Blockly.ShortcutItems.names.PERFORM_ACTION,
-    Blockly.ShortcutItems.names.DUPLICATE,
-    Blockly.ShortcutItems.names.CLEANUP,
-    Blockly.ShortcutItems.names.SHOW_TOOLTIP,
-    Blockly.ShortcutItems.names.NEXT_HEADING,
-    Blockly.ShortcutItems.names.PREVIOUS_HEADING,
-    Blockly.ShortcutItems.names.TOGGLE_SCREENREADER,
-    Blockly.ShortcutItems.names.JUMP_TOP_STACK,
-    Blockly.ShortcutItems.names.JUMP_BOTTOM_STACK,
-    Blockly.ShortcutItems.names.JUMP_BLOCK_START,
-    Blockly.ShortcutItems.names.JUMP_BLOCK_END,
-    Blockly.ShortcutItems.names.JUMP_FIRST_BLOCK,
-    Blockly.ShortcutItems.names.JUMP_LAST_BLOCK,
-    Blockly.ShortcutItems.names.JUMP_PREVIOUS_PAGE,
-    Blockly.ShortcutItems.names.JUMP_NEXT_PAGE,
-    Blockly.ShortcutItems.names.SCROLL_LEFT,
-    Blockly.ShortcutItems.names.SCROLL_RIGHT,
-    Blockly.ShortcutItems.names.SCROLL_UP,
-    Blockly.ShortcutItems.names.SCROLL_DOWN,
-  ]
-
-  a11yShortcuts.forEach((shortcut) => Blockly.ShortcutRegistry.registry.unregister(shortcut))
 }
 
 export function inject(container: Element, options: ScratchBlocksOptions) {
@@ -174,8 +140,13 @@ export function inject(container: Element, options: ScratchBlocksOptions) {
       controls: false,
     },
   })
+  const shortcutScheme = options.keyboardShortcuts ?? 'modifier-option-or-alt'
+  keyboardShortcuts.applyKeyboardShortcutScheme(shortcutScheme)
+  ScratchMsgs.setUseAltKeyHints(shortcutScheme === 'modifier-option-or-alt')
   const workspace = Blockly.inject(container, options)
   workspace.setNavigator(new ScratchNavigator())
+  if (shortcutScheme === 'modifier-option-or-alt') keyboardShortcuts.captureModifierShortcutKeys(workspace)
+  if (shortcutScheme === 'keyboard-focus') routeKeysByTarget(workspace)
 
   buildGlowFilter(workspace)
 
@@ -249,7 +220,6 @@ keyboardShortcuts.registerDisconnectBlock()
 keyboardShortcuts.registerDuplicate()
 keyboardShortcuts.registerCopy()
 keyboardShortcuts.registerCut()
-disableA11yShortcuts()
 
 Blockly.comments.CommentView.defaultCommentSize = new Blockly.utils.Size(200, 200)
 

@@ -28,6 +28,10 @@ const findVisibleFlyoutBlock = function (page) {
  * Start dragging a block from the flyout into the workspace.
  */
 const startBlockDrag = async function (page) {
+    // Loading the project redraws the blocks, which would end a drag already under way. The default project is done
+    // loading once the selected sprite's script is in the code area.
+    await expect(page.locator('.blocklyWorkspace:not(.blocklyFlyout *) > .blocklyBlockCanvas > .blocklyDraggable'))
+        .not.toHaveCount(0);
     const block = await findVisibleFlyoutBlock(page);
     if (!block) throw new Error('No visible flyout block found');
     await page.mouse.move(block.x, block.y);
@@ -77,22 +81,15 @@ test('stage selector scales when a block is dragged over it', async ({page}) => 
 test('sprite tile scales when a block is dragged over it', async ({page}) => {
     await page.goto('index.html');
 
-    // The editing target's tile doesn't get .raised, so we need a
-    // second sprite. Duplicate Sprite1 by right-clicking it.
+    // The editing target's tile doesn't get .raised, so this needs a second sprite. The default project opens with
+    // Paddle selected, so Ball's tile will get .raised during a block drag from Paddle's workspace.
     const spriteTiles = page.locator('[role="button"][class*="sprite-selector-item"]');
-    const sprite1 = page.locator('text=Sprite1').first();
-    await sprite1.click({button: 'right'});
-    await page.getByText('duplicate', {exact: false}).click();
-    await expect(spriteTiles).toHaveCount(2);
-
-    // Sprite2 is now selected (editing target). Sprite1's tile will
-    // get .raised during a block drag from Sprite2's workspace.
-    const sprite1Tile = spriteTiles.filter({has: page.locator('text=Sprite1')}).first();
-    await expect(sprite1Tile).toBeVisible();
+    const otherSpriteTile = spriteTiles.filter({has: page.locator('text=Ball')}).first();
+    await expect(otherSpriteTile).toBeVisible();
 
     await startBlockDrag(page);
 
-    const tileBox = await sprite1Tile.boundingBox();
+    const tileBox = await otherSpriteTile.boundingBox();
     await page.mouse.move(
         tileBox.x + (tileBox.width / 2),
         tileBox.y + (tileBox.height / 2),
@@ -100,7 +97,7 @@ test('sprite tile scales when a block is dragged over it', async ({page}) => {
     );
 
     // Wait for .raised (blockDrag has a 30ms throttle)
-    await expect(sprite1Tile).toHaveClass(/raised/, {timeout: 2000});
+    await expect(otherSpriteTile).toHaveClass(/raised/, {timeout: 2000});
 
     // Nudge so the browser re-evaluates :hover
     await page.mouse.move(
@@ -110,7 +107,7 @@ test('sprite tile scales when a block is dragged over it', async ({page}) => {
 
     // .raised:hover { transform: scale(1.05); animation-name: wiggle }
     await expect(async () => {
-        const scale = await sprite1Tile.evaluate(el => {
+        const scale = await otherSpriteTile.evaluate(el => {
             const m = getComputedStyle(el).transform;
             const match = m.match(/matrix\(([^,]+)/);
             return match ? parseFloat(match[1]) : 1;

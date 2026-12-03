@@ -22,6 +22,16 @@ const BLOCKLY_ALIASES: Record<string, ScratchMessageKey> = {
 }
 
 /**
+ * Blockly hint messages that mention keys, mapped to their versions for when shortcuts take Alt (Option on macOS).
+ */
+const ALT_KEY_HINTS: Record<string, ScratchMessageKey> = {
+  KEYBOARD_NAV_UNCONSTRAINED_MOVE_HINT: 'KEYBOARD_NAV_UNCONSTRAINED_MOVE_HINT_WITH_ALT',
+  KEYBOARD_NAV_CONSTRAINED_MOVE_HINT: 'KEYBOARD_NAV_CONSTRAINED_MOVE_HINT_WITH_ALT',
+  KEYBOARD_NAV_WORKSPACE_NAVIGATION_HINT: 'KEYBOARD_NAV_WORKSPACE_NAVIGATION_HINT_WITH_ALT',
+  KEYBOARD_NAV_FLYOUT_LABEL_HINT: 'KEYBOARD_NAV_FLYOUT_LABEL_HINT_WITH_ALT',
+}
+
+/**
  * Localized strings for Scratch blocks and workspace UI.
  *
  * English comes from this repository's `msg/json/en.json`, so new strings are usable before they are translated.
@@ -29,6 +39,7 @@ const BLOCKLY_ALIASES: Record<string, ScratchMessageKey> = {
  */
 export class ScratchMsgs {
   static currentLocale_ = 'en'
+  static useAltKeyHints_ = false
   static locales: Record<string, Messages> = { ...blocksMsgs, en }
 
   /**
@@ -45,9 +56,19 @@ export class ScratchMsgs {
     // Apply English first so any key this locale lacks falls back to English instead of keeping the previous
     // locale's text.
     Object.assign(Blockly.Msg, this.locales.en, messages)
-    for (const [blocklyKey, scratchKey] of Object.entries(BLOCKLY_ALIASES)) {
+    const aliases = this.useAltKeyHints_ ? { ...BLOCKLY_ALIASES, ...ALT_KEY_HINTS } : BLOCKLY_ALIASES
+    for (const [blocklyKey, scratchKey] of Object.entries(aliases)) {
       Blockly.Msg[blocklyKey] = Blockly.Msg[scratchKey]
     }
+  }
+
+  /**
+   * Choose whether Blockly's hints tell the user to hold Alt (Option on macOS) with the keys they mention.
+   * @param useAltKeyHints Whether keyboard shortcuts take Alt.
+   */
+  static setUseAltKeyHints(useAltKeyHints: boolean): void {
+    this.useAltKeyHints_ = useAltKeyHints
+    this.setLocale(this.currentLocale_)
   }
 
   /**

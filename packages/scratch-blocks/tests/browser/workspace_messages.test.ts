@@ -12,6 +12,9 @@ import * as ScratchBlocks from '../../src/index'
 let container: HTMLElement
 let workspace: Blockly.WorkspaceSvg
 
+// Blockly shows a shortcut in a menu with a symbol for Option on Apple platforms.
+const DUPLICATE_KEYS = Blockly.utils.userAgent.APPLE ? '⌥ D' : 'Alt + D'
+
 function menuItemTexts(): (string | null)[] {
   return [...document.querySelectorAll('.blocklyContextMenu .blocklyMenuItem')].map((item) => item.textContent)
 }
@@ -45,7 +48,7 @@ describe('workspace UI messages', () => {
   it('shows a context menu for a workspace comment', () => {
     const comment = new Blockly.comments.RenderedWorkspaceComment(workspace)
     comment.showContextMenu(new PointerEvent('pointerdown'))
-    expect(menuItemTexts()).toEqual(['Duplicate ', 'Remove Comment Delete'])
+    expect(menuItemTexts()).toEqual([`Duplicate ${DUPLICATE_KEYS}`, 'Remove Comment Delete'])
   })
 
   it('translates the workspace comment context menu', () => {
@@ -53,7 +56,7 @@ describe('workspace UI messages', () => {
     const comment = new Blockly.comments.RenderedWorkspaceComment(workspace)
     comment.showContextMenu(new PointerEvent('pointerdown'))
     const { de } = ScratchBlocks.ScratchMsgs.locales
-    expect(menuItemTexts()).toEqual([`${de.DUPLICATE} `, `${de.REMOVE_COMMENT} Delete`])
+    expect(menuItemTexts()).toEqual([`${de.DUPLICATE} ${DUPLICATE_KEYS}`, `${de.REMOVE_COMMENT} Delete`])
   })
 
   it('translates the block context menu', () => {
@@ -62,6 +65,6 @@ describe('workspace UI messages', () => {
     block.initSvg()
     block.render()
     block.showContextMenu(new PointerEvent('pointerdown'))
-    expect(menuItemTexts()).toContain(`${ScratchBlocks.ScratchMsgs.locales.de.DUPLICATE} `)
+    expect(menuItemTexts()).toContain(`${ScratchBlocks.ScratchMsgs.locales.de.DUPLICATE} ${DUPLICATE_KEYS}`)
   })
 })

@@ -14,6 +14,10 @@ import BlocksComponent from '../components/blocks/blocks.jsx';
 import ExtensionLibrary from './extension-library.jsx';
 import extensionData from '../lib/libraries/extensions/index.jsx';
 import CustomProcedures from './custom-procedures.jsx';
+import KeyboardShortcutsButton from '../components/keyboard-shortcuts/keyboard-shortcuts-button.jsx';
+import KeyboardShortcutsWindow from '../components/keyboard-shortcuts/keyboard-shortcuts-window.jsx';
+import KeyboardTargetIndicator from '../components/keyboard-shortcuts/keyboard-target-indicator.jsx';
+import getKeyboardShortcutScheme from '../lib/keyboard-shortcut-scheme.js';
 import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import {BLOCKS_DEFAULT_SCALE, STAGE_DISPLAY_SIZES} from '../lib/layout-constants';
 import DropAreaHOC from '../lib/drop-area-hoc.jsx';
@@ -71,6 +75,9 @@ class Blocks extends React.Component {
             'handlePromptCallback',
             'handlePromptClose',
             'handleCustomProceduresClose',
+            'handleKeyboardShortcutsToggle',
+            'handleKeyboardShortcutsClose',
+            'handleKeyboardTargetChange',
             'onScriptGlowOn',
             'onScriptGlowOff',
             'onBlockGlowOn',
@@ -93,6 +100,8 @@ class Blocks extends React.Component {
         this.ScratchBlocks.recordSoundCallback = this.handleOpenSoundRecorder;
 
         this.state = {
+            keyboardShortcuts: null,
+            keyboardTarget: null,
             prompt: null
         };
         this.onTargetsUpdate = debounce(this.onTargetsUpdate, 100);
@@ -119,10 +128,22 @@ class Blocks extends React.Component {
                     getColorsForMode(this.props.colorMode)
                 ),
                 // TODO: use scratch-blocks constants instead of bare strings
-                scratchTheme: this.props.useCatBlocks ? 'catblocks' : 'classic'
+                scratchTheme: this.props.useCatBlocks ? 'catblocks' : 'classic',
+                keyboardShortcuts: getKeyboardShortcutScheme()
             }
         );
         this.workspace = this.ScratchBlocks.inject(this.blocks, workspaceConfig);
+        this.keyboardShortcutScheme = workspaceConfig.keyboardShortcuts;
+        if (this.keyboardShortcutScheme !== 'off') {
+            // The key that lists the shortcuts depends on the scheme, which inject applies.
+            this.ScratchBlocks.registerListShortcuts(this.handleKeyboardShortcutsToggle);
+        }
+        if (this.keyboardShortcutScheme === 'keyboard-focus') {
+            this.removeKeyboardTargetListener = this.ScratchBlocks.onKeyboardTargetChange(
+                this.handleKeyboardTargetChange
+            );
+            this.setState({keyboardTarget: this.ScratchBlocks.getKeyboardTarget()});
+        }
         this.workspace.registerToolboxCategoryCallback(
             'VARIABLE',
             this.ScratchBlocks.ScratchVariables.getVariablesCategory
@@ -192,6 +213,8 @@ class Blocks extends React.Component {
     shouldComponentUpdate (nextProps, nextState) {
         return (
             this.state.prompt !== nextState.prompt ||
+            this.state.keyboardShortcuts !== nextState.keyboardShortcuts ||
+            this.state.keyboardTarget !== nextState.keyboardTarget ||
             this.props.isVisible !== nextProps.isVisible ||
             this._renderedToolboxXML !== nextProps.toolboxXML ||
             this.props.extensionLibraryVisible !== nextProps.extensionLibraryVisible ||
@@ -240,6 +263,7 @@ class Blocks extends React.Component {
     }
     componentWillUnmount () {
         this.detachVM();
+        this.removeKeyboardTargetListener?.();
         // Hide any open field editor and move Blockly focus to the workspace
         // root before disposing. Without this, BlockSvg.dispose() detects the
         // focused element is inside a block and schedules a stale
@@ -653,6 +677,17 @@ class Blocks extends React.Component {
     handlePromptClose () {
         this.setState({prompt: null});
     }
+    handleKeyboardShortcutsToggle () {
+        this.setState(state => ({
+            keyboardShortcuts: state.keyboardShortcuts ? null : this.ScratchBlocks.getKeyboardShortcutList()
+        }));
+    }
+    handleKeyboardShortcutsClose () {
+        this.setState({keyboardShortcuts: null});
+    }
+    handleKeyboardTargetChange (keyboardTarget) {
+        this.setState({keyboardTarget});
+    }
     handleCustomProceduresClose (data) {
         this.props.onRequestCloseCustomProcedures(data);
         const ws = this.workspace;
@@ -701,6 +736,17 @@ class Blocks extends React.Component {
                     onDrop={this.handleDrop}
                     {...props}
                 />
+                {this.state.keyboardTarget ? <KeyboardTargetIndicator target={this.state.keyboardTarget} /> : null}
+                {this.keyboardShortcutScheme === 'off' ? null : (
+                    <KeyboardShortcutsButton onClick={this.handleKeyboardShortcutsToggle} />
+                )}
+                {this.state.keyboardShortcuts ? (
+                    <KeyboardShortcutsWindow
+                        scheme={this.keyboardShortcutScheme}
+                        sections={this.state.keyboardShortcuts}
+                        onRequestClose={this.handleKeyboardShortcutsClose}
+                    />
+                ) : null}
                 {this.state.prompt ? (
                     <Prompt
                         defaultValue={this.state.prompt.defaultValue}

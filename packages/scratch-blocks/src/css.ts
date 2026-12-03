@@ -24,12 +24,14 @@ const styles = `
     background-color: var(--colour-workspace);
   }
 
+  /*
+    Keyboard focus and selection are black, like the focus outlines in the
+    rest of the editor. Yellow would be mistaken for the glow of a running
+    stack, and would vanish against yellow blocks.
+  */
   .injectionDiv {
-    --blockly-active-node-color: #fc3;
-  }
-
-  .scratch-renderer.high-contrast-theme.injectionDiv {
     --blockly-active-node-color: #000;
+    --blockly-active-tree-color: #000;
   }
 
   .injectionDiv.boundless {
