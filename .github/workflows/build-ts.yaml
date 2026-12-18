@@ -17,9 +17,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: ./packages/scratch-gui
     steps:
     - uses: actions/checkout@v4
     - name: Install Node.js
@@ -34,7 +31,7 @@ jobs:
     - name: Upload pages artifact
       uses: actions/upload-pages-artifact@v3
       with:
-        path: ./build
+        path: ./packages/scratch-gui/build
 
   deploy:
     environment:
