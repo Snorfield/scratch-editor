@@ -12,6 +12,8 @@ import {setProjectChanged, setProjectUnchanged} from '../reducers/project-change
 import {setRunningState, setTurboState, setStartedState} from '../reducers/vm-status';
 import {showExtensionAlert, showStandardAlert, closeAlertWithId} from '../reducers/alerts';
 import {updateMicIndicator} from '../reducers/mic-indicator';
+import {setSpeechAnalyzing} from '../reducers/speech-recognition';
+import {setQaAnalyzing} from '../reducers/qa-analyzing';
 
 /*
  * Higher Order Component to manage events emitted by the VM
@@ -46,6 +48,8 @@ const vmListenerHOC = function (WrappedComponent) {
             this.props.vm.on('PROJECT_START', this.props.onGreenFlag);
             this.props.vm.on('PERIPHERAL_CONNECTION_LOST_ERROR', this.props.onShowExtensionAlert);
             this.props.vm.on('MIC_LISTENING', this.props.onMicListeningUpdate);
+            this.props.vm.on('SPEECH_RECOGNITION_ANALYZING', this.props.onSpeechAnalyzingUpdate);
+            this.props.vm.on('QA_ANALYZING', this.props.onQaAnalyzingUpdate);
             this.props.vm.on('EXTENSION_DATA_LOADING', this.props.onExtensionDataLoading);
 
         }
@@ -68,9 +72,22 @@ const vmListenerHOC = function (WrappedComponent) {
             }
         }
         componentWillUnmount () {
+            this.props.vm.removeListener('targetsUpdate', this.handleTargetsUpdate);
+            this.props.vm.removeListener('MONITORS_UPDATE', this.props.onMonitorsUpdate);
+            this.props.vm.removeListener('BLOCK_DRAG_UPDATE', this.props.onBlockDragUpdate);
+            this.props.vm.removeListener('TURBO_MODE_ON', this.props.onTurboModeOn);
+            this.props.vm.removeListener('TURBO_MODE_OFF', this.props.onTurboModeOff);
+            this.props.vm.removeListener('PROJECT_RUN_START', this.props.onProjectRunStart);
+            this.props.vm.removeListener('PROJECT_RUN_STOP', this.props.onProjectRunStop);
+            this.props.vm.removeListener('PROJECT_CHANGED', this.handleProjectChanged);
+            this.props.vm.removeListener('RUNTIME_STARTED', this.props.onRuntimeStarted);
+            this.props.vm.removeListener('PROJECT_START', this.props.onGreenFlag);
             this.props.vm.removeListener('PERIPHERAL_CONNECTION_LOST_ERROR', this.props.onShowExtensionAlert);
+            this.props.vm.removeListener('MIC_LISTENING', this.props.onMicListeningUpdate);
+            this.props.vm.removeListener('SPEECH_RECOGNITION_ANALYZING', this.props.onSpeechAnalyzingUpdate);
+            this.props.vm.removeListener('QA_ANALYZING', this.props.onQaAnalyzingUpdate);
             this.props.vm.removeListener('EXTENSION_DATA_LOADING', this.props.onExtensionDataLoading);
-            
+
             if (this.props.attachKeyboardEvents) {
                 document.removeEventListener('keydown', this.handleKeyDown);
                 document.removeEventListener('keyup', this.handleKeyUp);
@@ -124,7 +141,7 @@ const vmListenerHOC = function (WrappedComponent) {
         }
         render () {
             const {
-                 
+
                 attachKeyboardEvents,
                 projectChanged,
                 shouldUpdateTargets,
@@ -134,6 +151,8 @@ const vmListenerHOC = function (WrappedComponent) {
                 onKeyDown,
                 onKeyUp,
                 onMicListeningUpdate,
+                onSpeechAnalyzingUpdate,
+                onQaAnalyzingUpdate,
                 onExtensionDataLoading,
                 onMonitorsUpdate,
                 onTargetsUpdate,
@@ -145,7 +164,7 @@ const vmListenerHOC = function (WrappedComponent) {
                 onTurboModeOff,
                 onTurboModeOn,
                 onShowExtensionAlert,
-                 
+
                 ...props
             } = this.props;
             return <WrappedComponent {...props} />;
@@ -159,6 +178,8 @@ const vmListenerHOC = function (WrappedComponent) {
         onKeyDown: PropTypes.func,
         onKeyUp: PropTypes.func,
         onMicListeningUpdate: PropTypes.func.isRequired,
+        onSpeechAnalyzingUpdate: PropTypes.func.isRequired,
+        onQaAnalyzingUpdate: PropTypes.func.isRequired,
         onMonitorsUpdate: PropTypes.func.isRequired,
         onProjectChanged: PropTypes.func.isRequired,
         onProjectRunStart: PropTypes.func.isRequired,
@@ -216,6 +237,12 @@ const vmListenerHOC = function (WrappedComponent) {
         },
         onMicListeningUpdate: listening => {
             dispatch(updateMicIndicator(listening));
+        },
+        onSpeechAnalyzingUpdate: analyzing => {
+            dispatch(setSpeechAnalyzing(analyzing));
+        },
+        onQaAnalyzingUpdate: analyzing => {
+            dispatch(setQaAnalyzing(analyzing));
         },
         onExtensionDataLoading: loading => {
             if (loading) {

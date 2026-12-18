@@ -49,6 +49,15 @@ import gdxforConnectionSmallIconURL from './gdxfor/gdxfor-small.svg';
 import faceSensingIconURL from './faceSensing/faceSensing.png';
 import faceSensingInsetIconURL from './faceSensing/faceSensing-small.svg';
 
+import qnaIconURL from './qna/qna.svg';
+import qnaInsetIconURL from './qna/qna-small.svg';
+
+import speech2textIconURL from './speech2text/speech.png';
+import speech2textInsetIconURL from './speech2text/speech2text-small.svg';
+
+import stageVisionIconURL from './stageVision/stageVision.svg';
+import stageVisionInsetIconURL from './stageVision/stageVision-small.svg';
+
 export default [
     {
         name: (
@@ -173,6 +182,69 @@ export default [
         ),
         featured: true,
         internetConnectionRequired: true
+    },
+    {
+        name: (
+            <FormattedMessage
+                defaultMessage="Q&A"
+                description="Name for the Q&A extension"
+                id="gui.extension.qna.name"
+            />
+        ),
+        extensionId: 'qna',
+        iconURL: qnaIconURL,
+        insetIconURL: qnaInsetIconURL,
+        description: (
+            <FormattedMessage
+                defaultMessage="Answer questions using your own Q&A datasets."
+                description="Description for the Q&A extension"
+                id="gui.extension.qna.description"
+            />
+        ),
+        featured: true,
+        internetConnectionRequired: true
+    },
+    {
+        name: (
+            <FormattedMessage
+                defaultMessage="Stage Vision"
+                description="Name for the Stage Vision extension"
+                id="gui.extension.stageVision.name"
+            />
+        ),
+        extensionId: 'stageVision',
+        iconURL: stageVisionIconURL,
+        insetIconURL: stageVisionInsetIconURL,
+        description: (
+            <FormattedMessage
+                defaultMessage="Classify what's on the stage using on-device AI."
+                description="Description for the Stage Vision extension"
+                id="gui.extension.stageVision.description"
+            />
+        ),
+        featured: true,
+        internetConnectionRequired: true,
+        hidden: true
+    },
+    {
+        name: (
+            <FormattedMessage
+                defaultMessage="Speech to Text"
+                description="Name for the 'Speech to Text' extension"
+                id="gui.extension.speech2text.name"
+            />
+        ),
+        extensionId: 'speech2text',
+        iconURL: speech2textIconURL,
+        insetIconURL: speech2textInsetIconURL,
+        description: (
+            <FormattedMessage
+                defaultMessage="Transcribe speech using your microphone."
+                description="Description for the 'Speech to Text' extension"
+                id="gui.extension.speech2text.description"
+            />
+        ),
+        featured: true
     },
     {
         name: 'Makey Makey',
